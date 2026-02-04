@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yürüyüş Takip</title>
+
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0ea5e9">
+
+  <style>
+    :root{
+      --bg:#0f172a;
+      --card:#1e293b;
+      --muted:#94a3b8;
+      --accent:#38bdf8;
+      --accent2:#0ea5e9;
+      --danger:#ef4444;
+      --danger2:#dc2626;
+      --line:#334155;
+    }
+    *{box-sizing:border-box;}
+    body{
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: white;
+      margin: 0;
+      padding: 14px;
+    }
+    h1{
+      text-align:center;
+      margin: 8px 0 14px;
+      font-size: 22px;
+    }
+    .container{
+      max-width: 920px;
+      margin: auto;
+      background: var(--card);
+      padding: 14px;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 720px){
+      .grid{grid-template-columns:1fr;}
+    }
+    label{
+      display:block;
+      margin-top: 6px;
+      font-weight: 700;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+    input{
+      width:100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.08);
+      margin-top: 6px;
+      font-size: 16px;
+      background: rgba(15,23,42,0.65);
+      color:white;
+      outline:none;
+    }
+    input::placeholder{color: var(--muted);}
+    button{
+      margin-top: 14px;
+      padding: 12px;
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      cursor: pointer;
+      background: var(--accent);
+      font-weight: 800;
+      color: #062033;
+    }
+    button:hover{background: var(--accent2); color:white;}
+    .top-actions{
+      display:flex;
+      gap:10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .secondary{
+      background: rgba(255,255,255,0.08);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .secondary:hover{
+      background: rgba(255,255,255,0.14);
+    }
+
+    table{
+      width:100%;
+      margin-top: 16px;
+      border-collapse: collapse;
+      overflow:hidden;
+      border-radius: 12px;
+      font-size: 13px;
+    }
+    th, td{
+      padding: 10px 8px;
+      text-align:center;
+      border-bottom: 1px solid var(--line);
+    }
+    th{
+      background: var(--accent2);
+      color:white;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    tr:hover{background: rgba(255,255,255,0.06);}
+    .stats{
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(15,23,42,0.65);
+      font-size: 15px;
+      line-height: 1.7;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .delete-btn{
+      background: var(--danger);
+      padding: 7px 10px;
+      border-radius: 10px;
+      cursor:pointer;
+      border:none;
+      color:white;
+      font-weight: 900;
+      width: auto;
+      font-size: 12px;
+    }
+    .delete-btn:hover{background: var(--danger2);}
+    .footer-note{
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align:center;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>🚶‍♂️ Yürüyüş Takip (PWA)</h1>
+
+  <div class="container">
+    <div class="grid">
+      <div>
+        <label>Tarih</label>
+        <input type="date" id="date">
+      </div>
+
+      <div>
+        <label>Mesafe (km)</label>
+        <input type="number" id="distance" step="0.01" placeholder="Örn: 7.35">
+      </div>
+
+      <div>
+        <label>Kalori (kcal)</label>
+        <input type="number" id="calorie" step="1" placeholder="Örn: 698">
+      </div>
+
+      <div>
+        <label>Süre (hh:mm:ss)</label>
+        <input type="text" id="time" placeholder="Örn: 01:24:57">
+      </div>
+
+      <div>
+        <label>Ortalama Hız (km/h)</label>
+        <input type="number" id="speed" step="0.1" placeholder="Örn: 5.1">
+      </div>
+
+      <div>
+        <label>Not (opsiyonel)</label>
+        <input type="text" id="note" placeholder="Örn: bugün yağmur vardı">
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button onclick="addRecord()">Kaydet</button>
+      <button class="secondary" onclick="exportCSV()">CSV İndir</button>
+      <button class="secondary" onclick="clearAll()">Hepsini Sil</button>
+    </div>
+
+    <div style="overflow:auto; max-height: 340px; border-radius: 12px; margin-top: 12px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Tarih</th>
+            <th>Mesafe</th>
+            <th>Kalori</th>
+            <th>Süre</th>
+            <th>Hız</th>
+            <th>Not</th>
+            <th>Sil</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="stats" id="statsBox"></div>
+
+    <div class="footer-note">
+      Veriler telefonunda saklanır (internet gitse bile kaybolmaz).
+    </div>
+  </div>
+
+  <script>
+    let records = JSON.parse(localStorage.getItem("walkRecords")) || [];
+
+    // Bugünün tarihini otomatik koy
+    const today = new Date().toISOString().slice(0,10);
+    document.getElementById("date").value = today;
+
+    function saveToStorage() {
+      localStorage.setItem("walkRecords", JSON.stringify(records));
+    }
+
+    function addRecord() {
+      const date = document.getElementById("date").value;
+      const distance = parseFloat(document.getElementById("distance").value);
+      const calorie = parseFloat(document.getElementById("calorie").value);
+      const time = document.getElementById("time").value.trim();
+      const speed = parseFloat(document.getElementById("speed").value);
+      const note = document.getElementById("note").value.trim();
+
+      if (!date || isNaN(distance) || isNaN(calorie) || !time || isNaN(speed)) {
+        alert("Kanka tarih/mesafe/kalori/süre/hız boş olmasın 😅");
+        return;
+      }
+
+      // süre format kontrolü
+      if (!/^\d{2}:\d{2}:\d{2}$/.test(time)) {
+        alert("Süre formatı yanlış. Örn: 01:24:57");
+        return;
+      }
+
+      records.unshift({ date, distance, calorie, time, speed, note });
+      saveToStorage();
+      renderTable();
+      clearInputs();
+    }
+
+    function clearInputs() {
+      document.getElementById("distance").value = "";
+      document.getElementById("calorie").value = "";
+      document.getElementById("time").value = "";
+      document.getElementById("speed").value = "";
+      document.getElementById("note").value = "";
+    }
+
+    function deleteRecord(index) {
+      records.splice(index, 1);
+      saveToStorage();
+      renderTable();
+    }
+
+    function clearAll(){
+      if(confirm("Tüm kayıtları silmek istediğine emin misin?")){
+        records = [];
+        saveToStorage();
+        renderTable();
+      }
+    }
+
+    function timeToSeconds(t) {
+      let parts = t.split(":").map(Number);
+      return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    }
+
+    function secondsToTime(sec) {
+      let h = Math.floor(sec / 3600);
+      let m = Math.floor((sec % 3600) / 60);
+      let s = sec % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function renderTable() {
+      const tableBody = document.getElementById("tableBody");
+      tableBody.innerHTML = "";
+
+      let totalDistance = 0;
+      let totalCalorie = 0;
+      let totalSeconds = 0;
+      let totalSpeed = 0;
+
+      records.forEach((r, index) => {
+        totalDistance += r.distance;
+        totalCalorie += r.calorie;
+        totalSeconds += timeToSeconds(r.time);
+        totalSpeed += r.speed;
+
+        tableBody.innerHTML += `
+          <tr>
+            <td>${r.date}</td>
+            <td>${r.distance.toFixed(2)} km</td>
+            <td>${Math.round(r.calorie)}</td>
+            <td>${r.time}</td>
+            <td>${r.speed.toFixed(1)}</td>
+            <td>${r.note || "-"}</td>
+            <td><button class="delete-btn" onclick="deleteRecord(${index})">X</button></td>
+          </tr>
+        `;
+      });
+
+      let avgSpeed = records.length > 0 ? (totalSpeed / records.length).toFixed(1) : 0;
+
+      document.getElementById("statsBox").innerHTML = `
+        📌 Toplam Mesafe: <b>${totalDistance.toFixed(2)} km</b><br>
+        🔥 Toplam Kalori: <b>${Math.round(totalCalorie)} kcal</b><br>
+        ⏱ Toplam Süre: <b>${secondsToTime(totalSeconds)}</b><br>
+        ⚡ Ortalama Hız: <b>${avgSpeed} km/h</b><br>
+        🧾 Kayıt Sayısı: <b>${records.length}</b>
+      `;
+    }
+
+    function exportCSV(){
+      if(records.length === 0){
+        alert("İndirilecek veri yok kanka 😅");
+        return;
+      }
+
+      const header = ["Tarih","Mesafe(km)","Kalori","Süre","Hız(km/h)","Not"];
+      const rows = records.map(r => [
+        r.date,
+        r.distance,
+        r.calorie,
+        r.time,
+        r.speed,
+        (r.note || "").replaceAll('"','""')
+      ]);
+
+      let csv = header.join(",") + "\n";
+      rows.forEach(row=>{
+        csv += row.map(x => `"${x}"`).join(",") + "\n";
+      });
+
+      const blob = new Blob([csv], {type:"text/csv"});
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "yuruyus_kayitlari.csv";
+      a.click();
+
+      URL.revokeObjectURL(url);
+    }
+
+    // PWA service worker kayıt
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("service-worker.js");
+    }
+
+    renderTable();
+  </script>
+</body>
+</html>
